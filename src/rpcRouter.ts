@@ -2,12 +2,14 @@ import { z } from 'zod';
 import fs from 'fs/promises';
 import path from 'path';
 
-export interface JsonRpcRequest {
-  jsonrpc: '2.0';
-  method: string;
-  params?: unknown;
-  id: number | string | null;
-}
+export const jsonRpcRequestSchema = z.object({
+  jsonrpc: z.literal('2.0'),
+  method: z.string(),
+  params: z.unknown().optional(),
+  id: z.union([z.number(), z.string(), z.null()]),
+});
+
+export type JsonRpcRequest = z.infer<typeof jsonRpcRequestSchema>;
 
 export interface JsonRpcSuccessResponse {
   jsonrpc: '2.0';
