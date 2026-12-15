@@ -84,10 +84,10 @@ docker run -p 3000:3000 hono-rpc-example
 
 ```bash
 # Run tests
-bun test
+bun run test
 
 # Run tests in watch mode
-bun test --watch
+bun run test:watch
 ```
 
 ## Example Requests
