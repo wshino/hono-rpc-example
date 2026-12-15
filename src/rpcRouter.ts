@@ -71,24 +71,25 @@ export class RpcRouter {
     const handler = this.handlers.get(method)!;
 
     // Validate params if schema exists
+    let validatedParams = params;
     if (handler.schema) {
-      try {
-        handler.schema.parse(params);
-      } catch (error) {
+      const parsed = handler.schema.safeParse(params);
+      if (!parsed.success) {
         return {
           jsonrpc: '2.0',
           error: {
             code: -32602,
             message: 'Invalid params',
-            data: error,
+            data: parsed.error,
           },
           id,
         };
       }
+      validatedParams = parsed.data;
     }
 
     try {
-      const result = await handler.handler(params);
+      const result = await handler.handler(validatedParams);
       return {
         jsonrpc: '2.0',
         result,
