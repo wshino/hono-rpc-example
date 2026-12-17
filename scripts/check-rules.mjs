@@ -76,9 +76,12 @@ if (fs.existsSync(readmePath)) {
         `${rel(readmePath)}:${i + 1}: \`bun test\` runs Bun's built-in runner and bypasses package.json script ${script}; use \`${replacement}\``
       );
     }
-    const m = line.match(/\bbun run ([A-Za-z0-9:_-]+)\b/);
-    if (m && !(m[1] in scripts)) {
-      problems.push(`${rel(readmePath)}:${i + 1}: \`bun run ${m[1]}\` has no matching script in package.json`);
+    for (const m of line.matchAll(/\bbun run ([^\s`]+)/g)) {
+      const target = m[1];
+      if (target.startsWith('-') || target.includes('/') || target.includes('.')) continue;
+      if (!(target in scripts)) {
+        problems.push(`${rel(readmePath)}:${i + 1}: \`bun run ${target}\` has no matching script in package.json`);
+      }
     }
   });
 }
