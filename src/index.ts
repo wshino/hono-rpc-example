@@ -1,19 +1,10 @@
 import { Hono } from 'hono';
-import { z } from 'zod';
-import { RpcRouter, JsonRpcRequest } from './rpcRouter';
+import { RpcRouter, jsonRpcRequestSchema } from './rpcRouter';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
 const app = new Hono();
 const rpcRouter = new RpcRouter();
-
-// Schema for JSON-RPC request validation
-const jsonRpcRequestSchema = z.object({
-  jsonrpc: z.literal('2.0'),
-  method: z.string(),
-  params: z.unknown().optional(),
-  id: z.union([z.number(), z.string(), z.null()]),
-});
 
 // Get the directory path for handlers
 const __filename = fileURLToPath(import.meta.url);
@@ -40,7 +31,7 @@ app.post('/rpc', async (c) => {
     }, 400);
   }
 
-  const request = parseResult.data as JsonRpcRequest;
+  const request = parseResult.data;
   const response = await rpcRouter.handleRequest(request);
 
   // Return 200 status code even for JSON-RPC errors as per spec

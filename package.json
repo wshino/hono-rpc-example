@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "bun run --watch src/index.ts",
     "start": "bun run src/index.ts",
-    "lint": "bun scripts/check-rules.mjs",
+    "lint": "bun scripts/check-rules.mjs && bun scripts/check-jsonrpc-contract.mjs",
     "test": "bun run lint && vitest run",
     "test:watch": "vitest"
   },

@@ -2,12 +2,14 @@ import { z } from 'zod';
 import fs from 'fs/promises';
 import path from 'path';
 
-export interface JsonRpcRequest {
-  jsonrpc: '2.0';
-  method: string;
-  params?: unknown;
-  id: number | string | null;
-}
+export const jsonRpcRequestSchema = z.object({
+  jsonrpc: z.literal('2.0'),
+  method: z.string(),
+  params: z.unknown().optional(),
+  id: z.union([z.number(), z.string(), z.null()]),
+});
+
+export type JsonRpcRequest = z.infer<typeof jsonRpcRequestSchema>;
 
 export interface JsonRpcSuccessResponse {
   jsonrpc: '2.0';
@@ -69,24 +71,25 @@ export class RpcRouter {
     const handler = this.handlers.get(method)!;
 
     // Validate params if schema exists
+    let validatedParams = params;
     if (handler.schema) {
-      try {
-        handler.schema.parse(params);
-      } catch (error) {
+      const parsed = handler.schema.safeParse(params);
+      if (!parsed.success) {
         return {
           jsonrpc: '2.0',
           error: {
             code: -32602,
             message: 'Invalid params',
-            data: error,
+            data: parsed.error,
           },
           id,
         };
       }
+      validatedParams = parsed.data;
     }
 
     try {
-      const result = await handler.handler(params);
+      const result = await handler.handler(validatedParams);
       return {
         jsonrpc: '2.0',
         result,
