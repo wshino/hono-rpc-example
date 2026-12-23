@@ -37,6 +37,12 @@ for (const file of srcFiles) {
 for (const file of tsFiles) {
   const lines = fs.readFileSync(file, 'utf8').split('\n');
   lines.forEach((line, i) => {
+    const comment = line.match(/(?:^|\s)\/\/\s*(.*)$/);
+    if (comment && !comment[1].startsWith('why:')) {
+      problems.push(
+        `${rel(file)}:${i + 1}: comment restates code; delete it, or if it explains a non-obvious why, write \`// why: <reason>\``
+      );
+    }
     if (
       /:\s*any\b/.test(line) ||
       /\bas\s+any\b/.test(line) ||
