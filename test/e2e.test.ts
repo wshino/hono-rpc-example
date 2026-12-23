@@ -10,13 +10,11 @@ describe('RPC API E2E Tests', () => {
   let serverProcess: ChildProcess;
 
   beforeAll(() => {
-    // Start the server
     serverProcess = spawn('bun', ['run', 'src/index.ts'], {
       stdio: 'pipe',
       cwd: path.join(__dirname, '..'),
     });
 
-    // Wait for server to start
     return new Promise<void>((resolve) => {
       serverProcess.stdout?.on('data', (data) => {
         if (data.toString().includes('Server is running')) {
@@ -27,7 +25,6 @@ describe('RPC API E2E Tests', () => {
   });
 
   afterAll(() => {
-    // Shutdown the server
     serverProcess.kill();
   });
 
@@ -73,7 +70,6 @@ describe('RPC API E2E Tests', () => {
     expect(data.jsonrpc).toBe('2.0');
     expect(data.id).toBe(2);
     expect(data.result).toHaveProperty('time');
-    // Verify the time string format
     expect(typeof data.result.time).toBe('string');
     expect(Date.parse(data.result.time)).not.toBeNaN();
   });
@@ -92,7 +88,7 @@ describe('RPC API E2E Tests', () => {
       }),
     });
 
-    expect(response.status).toBe(200); // JSON-RPC errors still return 200
+    expect(response.status).toBe(200);
     const data = await response.json();
     expect(data).toEqual({
       jsonrpc: '2.0',
@@ -104,6 +100,28 @@ describe('RPC API E2E Tests', () => {
     });
   });
 
+  it('should reject a malformed request envelope with 400', async () => {
+    const response = await fetch(`${SERVER_URL}/rpc`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        jsonrpc: '1.0',
+        method: 'hello',
+        params: { name: 'Test' },
+        id: 5,
+      }),
+    });
+
+    expect(response.status).toBe(400);
+    const data = await response.json();
+    expect(data.jsonrpc).toBe('2.0');
+    expect(data.error.code).toBe(-32600);
+    expect(data.error.message).toBe('Invalid Request');
+    expect(data.id).toBeNull();
+  });
+
   it('should handle invalid params', async () => {
     const response = await fetch(`${SERVER_URL}/rpc`, {
       method: 'POST',
@@ -113,7 +131,7 @@ describe('RPC API E2E Tests', () => {
       body: JSON.stringify({
         jsonrpc: '2.0',
         method: 'hello',
-        params: {}, // Missing required 'name' parameter
+        params: {},
         id: 4,
       }),
     });
