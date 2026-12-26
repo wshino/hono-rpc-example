@@ -2,27 +2,9 @@
   "ai_settings": {
     "code_generation": {
       "preferences": {
-        "style": {
-          "imports": "type-imports-preferred",
-          "async_style": "async-await",
-          "error_handling": "typed-errors"
-        },
         "testing": {
-          "framework": "vitest",
           "style": "behavior-driven"
         }
-      }
-    },
-    "dependencies": {
-      "preferred": {
-        "runtime": "bun",
-        "framework": "hono",
-        "validation": "zod",
-        "testing": "vitest"
-      },
-      "versioning": {
-        "strategy": "fixed",
-        "update_frequency": "security-only"
       }
     }
   }

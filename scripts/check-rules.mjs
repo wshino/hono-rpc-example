@@ -53,6 +53,62 @@ for (const file of tsFiles) {
 
 const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
 const scripts = pkg.scripts ?? {};
+const deps = { ...pkg.dependencies, ...pkg.devDependencies };
+
+const cursorSettingsPath = path.join(root, '.cursorsettings');
+if (fs.existsSync(cursorSettingsPath)) {
+  const settings = JSON.parse(fs.readFileSync(cursorSettingsPath, 'utf8'));
+  if (settings['editor.defaultFormatter'] === 'esbenp.prettier-vscode' && !('prettier' in deps)) {
+    problems.push(
+      `${rel(cursorSettingsPath)}: defaultFormatter esbenp.prettier-vscode needs prettier in devDependencies; add prettier with a format check or remove the setting`
+    );
+  }
+  if (settings['typescript.preferences.importModuleSpecifier'] === 'non-relative') {
+    for (const file of tsFiles) {
+      const lines = fs.readFileSync(file, 'utf8').split('\n');
+      lines.forEach((line, i) => {
+        if (/\bfrom\s+['"]\.\.?\//.test(line) || /\bimport\(\s*['"]\.\.?\//.test(line)) {
+          problems.push(
+            `${rel(file)}:${i + 1}: relative import contradicts .cursorsettings importModuleSpecifier=non-relative; use the configured setting or remove it`
+          );
+        }
+      });
+    }
+  }
+}
+
+const prettierrcPath = path.join(root, '.prettierrc');
+if (fs.existsSync(prettierrcPath) && !('prettier' in deps)) {
+  problems.push(
+    `${rel(prettierrcPath)}: prettier config exists but prettier is not in devDependencies; add prettier with a format check or delete .prettierrc`
+  );
+}
+
+const cursorRulesPath = path.join(root, '.cursorrules');
+if (fs.existsSync(cursorRulesPath)) {
+  const rules = JSON.parse(fs.readFileSync(cursorRulesPath, 'utf8'));
+  const prefs = rules.ai_settings?.code_generation?.preferences ?? {};
+  const versioning = rules.ai_settings?.dependencies?.versioning ?? {};
+  if (versioning.strategy === 'fixed') {
+    for (const [name, version] of Object.entries(deps)) {
+      if (/^[\^~]/.test(version)) {
+        problems.push(
+          `package.json: ${name} uses "${version}" but .cursorrules declares versioning.strategy=fixed; pin the exact version or remove the claim`
+        );
+      }
+    }
+  }
+  if (prefs.style?.error_handling === 'typed-errors') {
+    const hasErrorClass = srcFiles.some((file) =>
+      /class\s+\w*Error\s+extends\s+Error\b/.test(fs.readFileSync(file, 'utf8'))
+    );
+    if (!hasErrorClass) {
+      problems.push(
+        `${rel(cursorRulesPath)}: error_handling=typed-errors is not enforced (no class *Error extends Error in src); add typed errors or remove the claim`
+      );
+    }
+  }
+}
 const readmePath = path.join(root, 'README.md');
 if (fs.existsSync(readmePath)) {
   const lines = fs.readFileSync(readmePath, 'utf8').split('\n');
