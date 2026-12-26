@@ -143,13 +143,13 @@ Example handler structure:
 import { z } from 'zod';
 
 export const schema = z.object({
-  // Define your input validation schema
+  name: z.string().min(1),
 });
 
 export type Params = z.infer<typeof schema>;
 
-export const handler = async (params: Params): Promise<unknown> => {
-  // Implement your handler logic
+export const handler = async (params: Params): Promise<string> => {
+  return `Hello, ${params.name}!`;
 };
 ```
 

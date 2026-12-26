@@ -56,7 +56,6 @@ export class RpcRouter {
   async handleRequest(request: JsonRpcRequest): Promise<JsonRpcResponse> {
     const { method, params, id } = request;
 
-    // Method not found
     if (!this.handlers.has(method)) {
       return {
         jsonrpc: '2.0',
@@ -70,7 +69,6 @@ export class RpcRouter {
 
     const handler = this.handlers.get(method)!;
 
-    // Validate params if schema exists
     let validatedParams = params;
     if (handler.schema) {
       const parsed = handler.schema.safeParse(params);
