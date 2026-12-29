@@ -1,9 +1,10 @@
 #!/usr/bin/env bun
 import fs from 'node:fs';
 import path from 'node:path';
-import { report } from './lib/check.mjs';
+import { createChecker } from './lib/check.mjs';
 
 const root = process.cwd();
+const { report } = createChecker(root);
 const problems = [];
 
 const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
@@ -29,7 +30,7 @@ for (const file of checkFiles) {
       /^\s*(?:export\s+)?const\s+(?:walk|walkTs|rel)\s*=/.test(line)
     ) {
       problems.push(
-        `scripts/${file}:${i + 1}: local walk/rel helper; import walkTs and rel from scripts/lib/check.mjs instead`
+        `scripts/${file}:${i + 1}: local walk/rel helper; use createChecker(root) from scripts/lib/check.mjs instead`
       );
     }
   });

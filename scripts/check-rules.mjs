@@ -1,9 +1,10 @@
 #!/usr/bin/env bun
 import fs from 'node:fs';
 import path from 'node:path';
-import { walkTs, rel, report } from './lib/check.mjs';
+import { createChecker } from './lib/check.mjs';
 
 const root = process.cwd();
+const { walkTs, rel, report } = createChecker(root);
 const problems = [];
 
 const srcFiles = walkTs(path.join(root, 'src'));
@@ -17,7 +18,7 @@ for (const file of srcFiles) {
     const m = line.match(/\bconsole\.(\w+)\s*\(/);
     if (m && !consoleAllow.has(m[1])) {
       problems.push(
-        `${rel(root, file)}:${i + 1}: console.${m[1]} is banned in src/**/*.ts (no-console allows error/warn/info); use console.error, console.warn, or console.info`
+        `${rel(file)}:${i + 1}: console.${m[1]} is banned in src/**/*.ts (no-console allows error/warn/info); use console.error, console.warn, or console.info`
       );
     }
   });
@@ -38,19 +39,19 @@ for (const file of tsFiles) {
       /<any>/.test(line) ||
       /\bany\[\]/.test(line)
     ) {
-      problems.push(`${rel(root, file)}:${i + 1}: explicit any — use the real type (unknown at boundaries and narrow it)`);
+      problems.push(`${rel(file)}:${i + 1}: explicit any — use the real type (unknown at boundaries and narrow it)`);
     }
     if (/@ts-ignore|@ts-expect-error|@ts-nocheck|eslint-disable/.test(line)) {
       const hasMeta =
         /reason=\S+/.test(line) && /expires=\d{4}-\d{2}-\d{2}/.test(line) && /approved-by=\S+/.test(line);
       if (!hasMeta) {
         problems.push(
-          `${rel(root, file)}:${i + 1}: bare type/lint suppression — fix the cause, or add reason=<why> expires=YYYY-MM-DD approved-by=<who>`
+          `${rel(file)}:${i + 1}: bare type/lint suppression — fix the cause, or add reason=<why> expires=YYYY-MM-DD approved-by=<who>`
         );
       } else {
         const date = line.match(/expires=(\d{4}-\d{2}-\d{2})/)[1];
         if (date < new Date().toISOString().slice(0, 10)) {
-          problems.push(`${rel(root, file)}:${i + 1}: suppression expired on ${date} — fix the cause and remove it`);
+          problems.push(`${rel(file)}:${i + 1}: suppression expired on ${date} — fix the cause and remove it`);
         }
       }
     }
@@ -124,14 +125,14 @@ if (fs.existsSync(readmePath)) {
       const replacement = watch && scripts['test:watch'] ? 'bun run test:watch' : 'bun run test';
       const script = watch && scripts['test:watch'] ? `test:watch (${scripts['test:watch']})` : `test (${scripts.test})`;
       problems.push(
-        `${rel(root, readmePath)}:${i + 1}: \`bun test\` runs Bun's built-in runner and bypasses package.json script ${script}; use \`${replacement}\``
+        `${rel(readmePath)}:${i + 1}: \`bun test\` runs Bun's built-in runner and bypasses package.json script ${script}; use \`${replacement}\``
       );
     }
     for (const m of line.matchAll(/\bbun run ([^\s`]+)/g)) {
       const target = m[1];
       if (target.startsWith('-') || target.includes('/') || target.includes('.')) continue;
       if (!(target in scripts)) {
-        problems.push(`${rel(root, readmePath)}:${i + 1}: \`bun run ${target}\` has no matching script in package.json`);
+        problems.push(`${rel(readmePath)}:${i + 1}: \`bun run ${target}\` has no matching script in package.json`);
       }
     }
   });
