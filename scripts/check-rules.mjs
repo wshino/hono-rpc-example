@@ -116,12 +116,13 @@ if (fs.existsSync(cursorRulesPath)) {
   }
 }
 const readmePath = path.join(root, 'README.md');
+const readmeRel = path.relative(root, readmePath).split(path.sep).join('/');
 if (fs.existsSync(readmePath)) {
   const lines = fs.readFileSync(readmePath, 'utf8').split('\n');
   lines.forEach((line, i) => {
     if (/\bexport\s+const\s+(?:schema|handler)\b/.test(line)) {
       problems.push(
-        `${rel(root, readmePath)}:${i + 1}: handler implementation is copied into README; link to src/handlers/<method>.ts instead`
+        `${readmeRel}:${i + 1}: handler implementation is copied into README; link to src/handlers/<method>.ts instead`
       );
     }
     if (/\bbun test\b/.test(line)) {
