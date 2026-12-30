@@ -138,20 +138,7 @@ curl -X POST -H "Content-Type: application/json" http://localhost:3000/rpc -d '{
 3. Add corresponding test file
 4. The handler will be automatically loaded by the RPC router
 
-Example handler structure:
-```typescript
-import { z } from 'zod';
-
-export const schema = z.object({
-  name: z.string().min(1),
-});
-
-export type Params = z.infer<typeof schema>;
-
-export const handler = async (params: Params): Promise<string> => {
-  return `Hello, ${params.name}!`;
-};
-```
+Each handler exports a Zod `schema` and a `handler` function; see `src/handlers/hello.ts` for a working example.
 
 ## License
 
